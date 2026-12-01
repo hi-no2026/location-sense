@@ -7,3 +7,5 @@ body{font-size:16px;line-height:1.55}.eyebrow,.step{font-size:13px;line-height:1
 /* Requested display font. The readable size settings above stay unchanged. */
 body,input,button,.eyebrow,.step,.difficulty,.count,footer{font-family:'Comfortaa',Arial,sans-serif}
 .refusal-result{padding:8px 0 4px}.refusal-no{font-size:clamp(58px,12vw,112px);font-weight:700;line-height:.95;letter-spacing:.03em;color:var(--orange);margin:0 0 16px}.refusal-result h2{font-size:24px;margin:0 0 12px}.refusal-result p{font-size:18px;line-height:1.65;color:#40514a;margin:0;max-width:700px}
+.print-btn{background:#edf6f1;color:var(--mint-dark);padding:11px 15px;border-radius:8px;margin-left:8px}.print-place{display:none}
+@media print{body *{visibility:hidden}.result-panel,.result-panel *{visibility:visible}.result-panel{position:absolute;left:0;top:0;width:100%;margin:0;border:0;box-shadow:none}.result-panel .step,.result-place,.difficulty,.save-btn,.print-btn,.safety{display:none!important}.result-top{display:block}.answer{margin-top:22px}.refusal-result .print-place{display:block}.refusal-result .refusal-no{font-size:72px}}

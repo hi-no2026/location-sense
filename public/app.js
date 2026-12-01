@@ -38,17 +38,19 @@ function renderSaved() {
 }
 function showResult(place, answer, fallback, refusal, message) {
   if (refusal) {
-    result.innerHTML = `<div class="refusal-result" role="alert"><div class="refusal-no">NO</div><h2>That isn’t something I can help with.</h2><p>${escapeHtml(message)}</p></div>`;
+    result.innerHTML = `<div class="refusal-result" role="alert"><h2 class="print-place">${escapeHtml(place)}</h2><div class="refusal-no">NO</div><h2>That isn’t something I can help with.</h2><p>${escapeHtml(message)}</p><button type="button" class="print-btn" id="print-result">Print this response</button></div>`;
     result.classList.remove('hidden');
+    document.querySelector('#print-result').addEventListener('click', () => window.print());
     result.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
   const match = answer.match(/Difficulty\s*:?\s*(Low|Medium|High)/i);
   currentCheck = { place, answer, summary: match ? `${match[1]} difficulty` : 'Place check' };
   const safety = fallback ? '<strong>General guidance:</strong> the online AI check is unavailable, so this is a broad preparation guide—not a live report about this place. Conditions can change.' : '<strong>AI-generated information:</strong> this may not be completely correct, and conditions can change. Use your own judgment.';
-  result.innerHTML = `<div class="result-top"><div><div class="step">YOUR LOCATION CHECK</div><h2>${escapeHtml(place)}</h2><div class="result-place">Here’s what may be worth preparing for.</div></div>${match ? `<span class="difficulty">${match[1].toUpperCase()} DIFFICULTY</span>` : ''}</div><div class="answer">${renderAnswer(answer)}</div><button class="save-btn" id="save-result">Save this check</button><div class="safety"><span aria-hidden="true">⚠</span><span>${safety}</span></div>`;
+  result.innerHTML = `<div class="result-top"><div><div class="step">YOUR LOCATION CHECK</div><h2>${escapeHtml(place)}</h2><div class="result-place">Here’s what may be worth preparing for.</div></div>${match ? `<span class="difficulty">${match[1].toUpperCase()} DIFFICULTY</span>` : ''}</div><div class="answer">${renderAnswer(answer)}</div><button class="save-btn" id="save-result">Save this check</button><button type="button" class="print-btn" id="print-result">Print this response</button><div class="safety"><span aria-hidden="true">⚠</span><span>${safety}</span></div>`;
   result.classList.remove('hidden');
   document.querySelector('#save-result').addEventListener('click', () => { const items = getSaved().filter(item => item.place.toLowerCase() !== place.toLowerCase()); saveAll([currentCheck, ...items]); renderSaved(); document.querySelector('#save-result').textContent = 'Saved on this device ✓'; });
+  document.querySelector('#print-result').addEventListener('click', () => window.print());
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 form.addEventListener('submit', async event => {
