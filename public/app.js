@@ -35,7 +35,7 @@ function renderAnswer(text) {
 function renderSaved() {
   const items = getSaved(); savedCount.textContent = items.length;
   if (!items.length) { savedList.innerHTML = '<p class="empty">Your checked places will appear here.</p>'; return; }
-  savedList.innerHTML = items.map((item, index) => `<article class="saved-card"><strong>${escapeHtml(item.place)}</strong><small>${escapeHtml(item.summary)}</small><br><button data-remove="${index}">Remove</button></article>`).join('');
+  savedList.innerHTML = items.map((item, index) => `<article class="saved-card"><strong>${escapeHtml(item.place)}</strong><small>${escapeHtml(item.summary)}</small><br><button data-open="${index}">Open check</button> <button data-remove="${index}">Remove</button></article>`).join('');
 }
 function setTextSize(size) {
   document.body.classList.remove('text-size-very-small', 'text-size-small', 'text-size-large', 'text-size-very-large');
@@ -53,7 +53,7 @@ function showResult(place, answer, fallback, refusal, message) {
     return;
   }
   const match = answer.match(/Difficulty\s*:?\s*(Low|Medium|High)/i);
-  currentCheck = { place, answer, summary: match ? `${match[1]} difficulty` : 'Place check' };
+  currentCheck = { place, answer, fallback: Boolean(fallback), refusal: false, summary: match ? `${match[1]} difficulty` : 'Place check' };
   const safety = fallback ? '<strong>General guidance:</strong> the online AI check is unavailable, so this is a broad preparation guide—not a live report about this place. Conditions can change.' : '<strong>AI-generated information:</strong> this may not be completely correct, and conditions can change. Use your own judgment.';
   result.innerHTML = `<div class="result-top"><div><div class="step">YOUR LOCATION CHECK</div><h2>${escapeHtml(place)}</h2><div class="result-place">Here’s what may be worth preparing for.</div></div>${match ? `<span class="difficulty">${match[1].toUpperCase()} DIFFICULTY</span>` : ''}</div><div class="answer">${renderAnswer(answer)}</div><button class="save-btn" id="save-result">Save this check</button><button type="button" class="print-btn" id="print-result">Print this response</button><div class="safety"><span aria-hidden="true">⚠</span><span>${safety}</span></div>`;
   result.classList.remove('hidden');
@@ -72,7 +72,7 @@ form.addEventListener('submit', async event => {
   finally { analyzeButton.disabled = false; analyzeButton.innerHTML = 'Check this place <span>→</span>'; }
 });
 document.querySelectorAll('[data-place]').forEach(button => button.addEventListener('click', () => { placeInput.value = button.dataset.place; placeInput.focus(); }));
-savedList.addEventListener('click', event => { const index = event.target.dataset.remove; if (index !== undefined) { const items = getSaved(); items.splice(Number(index), 1); saveAll(items); renderSaved(); } });
+savedList.addEventListener('click', event => { const openIndex = event.target.dataset.open; if (openIndex !== undefined) { const item = getSaved()[Number(openIndex)]; if (item) showResult(item.place, item.answer, item.fallback, item.refusal, item.message); return; } const index = event.target.dataset.remove; if (index !== undefined) { const items = getSaved(); items.splice(Number(index), 1); saveAll(items); renderSaved(); } });
 document.querySelector('#text-very-smaller').addEventListener('click', () => setTextSize('very-small'));
 document.querySelector('#text-smaller').addEventListener('click', () => setTextSize('small'));
 document.querySelector('#text-normal').addEventListener('click', () => setTextSize('normal'));
