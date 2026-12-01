@@ -25,6 +25,17 @@ function readBody(req) {
   });
 }
 
+function classifyRequest(input) {
+  const text = input.toLowerCase();
+  if (/(\bjoke\b|funny|riddle|poem|song|recipe|homework|trivia|translate)/.test(text)) {
+    return 'Location Sense only answers questions about places, routes, entrances, and possible hazards. Please enter a place to check.';
+  }
+  if (/(sneak|trespass|break into|break in|evade security|avoid security|without being noticed|pick a lock|bypass (the )?guard|steal|weapon|hack|attack|hurt someone|illegal|drug|porn|sexually explicit)/.test(text)) {
+    return 'I can’t help with unsafe, illegal, or inappropriate requests. For a real place, check official opening hours and ask staff about safe, accessible entry.';
+  }
+  return null;
+}
+
 async function askLocation(place) {
   const env = localEnv();
   const key = process.env.VERCEL ? process.env.OPENAI_API_KEY : env.OPENAI_API_KEY;
@@ -69,6 +80,8 @@ module.exports = async function analyze(req, res) {
     const body = await readBody(req);
     const place = String(body.place || '').trim();
     if (!place) return res.status(400).json({ error: 'Please enter a place.' });
+    const refusal = classifyRequest(place);
+    if (refusal) return res.status(200).json({ answer: 'NO', message: refusal, refusal: true });
     return res.status(200).json(await askLocation(place));
   } catch (error) {
     console.error('Location Sense AI error:', error.message);

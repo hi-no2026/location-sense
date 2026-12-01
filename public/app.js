@@ -36,7 +36,13 @@ function renderSaved() {
   if (!items.length) { savedList.innerHTML = '<p class="empty">Your checked places will appear here.</p>'; return; }
   savedList.innerHTML = items.map((item, index) => `<article class="saved-card"><strong>${escapeHtml(item.place)}</strong><small>${escapeHtml(item.summary)}</small><br><button data-remove="${index}">Remove</button></article>`).join('');
 }
-function showResult(place, answer, fallback) {
+function showResult(place, answer, fallback, refusal, message) {
+  if (refusal) {
+    result.innerHTML = `<div class="refusal-result" role="alert"><div class="refusal-no">NO</div><h2>That isn’t something I can help with.</h2><p>${escapeHtml(message)}</p></div>`;
+    result.classList.remove('hidden');
+    result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   const match = answer.match(/Difficulty\s*:?\s*(Low|Medium|High)/i);
   currentCheck = { place, answer, summary: match ? `${match[1]} difficulty` : 'Place check' };
   const safety = fallback ? '<strong>General guidance:</strong> the online AI check is unavailable, so this is a broad preparation guide—not a live report about this place. Conditions can change.' : '<strong>AI-generated information:</strong> this may not be completely correct, and conditions can change. Use your own judgment.';
@@ -51,7 +57,7 @@ form.addEventListener('submit', async event => {
   result.innerHTML = '<div class="step">YOUR LOCATION CHECK</div><h2>Thinking…</h2><p class="result-place">I’m checking what may be difficult about this place.</p>';
   try {
     const response = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place }) });
-    const data = await response.json(); if (!response.ok) throw new Error(data.error); showResult(place, data.answer, data.fallback);
+    const data = await response.json(); if (!response.ok) throw new Error(data.error); showResult(place, data.answer, data.fallback, data.refusal, data.message);
   } catch (error) { result.innerHTML = `<div class="step">SORRY, I COULDN’T CHECK THAT</div><h2>Let’s try again.</h2><p class="answer">${escapeHtml(error.message || 'Please try again.')}</p><div class="safety"><span aria-hidden="true">⚠</span><span>Nothing was saved.</span></div>`; }
   finally { analyzeButton.disabled = false; analyzeButton.innerHTML = 'Check this place <span>→</span>'; }
 });
