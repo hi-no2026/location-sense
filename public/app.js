@@ -1,6 +1,7 @@
 const STORAGE_KEY = 'location-sense-checks-v1';
 const form = document.querySelector('#analyze-form');
 const placeInput = document.querySelector('#place');
+const concernInput = document.querySelector('#concern');
 const analyzeButton = document.querySelector('#analyze-button');
 const result = document.querySelector('#result');
 const savedList = document.querySelector('#saved-list');
@@ -62,11 +63,11 @@ function showResult(place, answer, fallback, refusal, message) {
   result.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 form.addEventListener('submit', async event => {
-  event.preventDefault(); const place = placeInput.value.trim(); if (!place) return;
+  event.preventDefault(); const place = placeInput.value.trim(); const concern = concernInput.value.trim(); if (!place) return;
   analyzeButton.disabled = true; analyzeButton.innerHTML = 'Thinking…'; result.classList.remove('hidden');
   result.innerHTML = '<div class="step">YOUR LOCATION CHECK</div><h2>Thinking…</h2><p class="result-place">I’m checking what may be difficult about this place.</p>';
   try {
-    const response = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place }) });
+    const response = await fetch('/api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ place, concern }) });
     const data = await response.json(); if (!response.ok) throw new Error(data.error); showResult(place, data.answer, data.fallback, data.refusal, data.message);
   } catch (error) { result.innerHTML = `<div class="step">SORRY, I COULDN’T CHECK THAT</div><h2>Let’s try again.</h2><p class="answer">${escapeHtml(error.message || 'Please try again.')}</p><div class="safety"><span aria-hidden="true">⚠</span><span>Nothing was saved.</span></div>`; }
   finally { analyzeButton.disabled = false; analyzeButton.innerHTML = 'Check this place <span>→</span>'; }
