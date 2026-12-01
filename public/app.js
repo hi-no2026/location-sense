@@ -6,6 +6,7 @@ const result = document.querySelector('#result');
 const savedList = document.querySelector('#saved-list');
 const savedCount = document.querySelector('#saved-count');
 let currentCheck = null;
+const TEXT_SIZE_KEY = 'location-sense-text-size-v1';
 
 function getSaved() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
 function saveAll(items) { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
@@ -36,6 +37,13 @@ function renderSaved() {
   if (!items.length) { savedList.innerHTML = '<p class="empty">Your checked places will appear here.</p>'; return; }
   savedList.innerHTML = items.map((item, index) => `<article class="saved-card"><strong>${escapeHtml(item.place)}</strong><small>${escapeHtml(item.summary)}</small><br><button data-remove="${index}">Remove</button></article>`).join('');
 }
+function setTextSize(size) {
+  document.body.classList.remove('text-size-very-small', 'text-size-small', 'text-size-large', 'text-size-very-large');
+  if (size !== 'normal') document.body.classList.add(`text-size-${size}`);
+  localStorage.setItem(TEXT_SIZE_KEY, size);
+  const buttonId = { 'very-small': 'text-very-smaller', small: 'text-smaller', normal: 'text-normal', large: 'text-larger', 'very-large': 'text-very-larger' }[size];
+  document.querySelectorAll('.text-size-controls button').forEach(button => button.classList.toggle('selected', button.id === buttonId));
+}
 function showResult(place, answer, fallback, refusal, message) {
   if (refusal) {
     result.innerHTML = `<div class="refusal-result" role="alert"><h2 class="print-place">${escapeHtml(place)}</h2><div class="refusal-no">NO</div><h2>That isn’t something I can help with.</h2><p>${escapeHtml(message)}</p><button type="button" class="print-btn" id="print-result">Print this response</button></div>`;
@@ -65,4 +73,10 @@ form.addEventListener('submit', async event => {
 });
 document.querySelectorAll('[data-place]').forEach(button => button.addEventListener('click', () => { placeInput.value = button.dataset.place; placeInput.focus(); }));
 savedList.addEventListener('click', event => { const index = event.target.dataset.remove; if (index !== undefined) { const items = getSaved(); items.splice(Number(index), 1); saveAll(items); renderSaved(); } });
+document.querySelector('#text-very-smaller').addEventListener('click', () => setTextSize('very-small'));
+document.querySelector('#text-smaller').addEventListener('click', () => setTextSize('small'));
+document.querySelector('#text-normal').addEventListener('click', () => setTextSize('normal'));
+document.querySelector('#text-larger').addEventListener('click', () => setTextSize('large'));
+document.querySelector('#text-very-larger').addEventListener('click', () => setTextSize('very-large'));
+setTextSize(localStorage.getItem(TEXT_SIZE_KEY) || 'normal');
 renderSaved();
