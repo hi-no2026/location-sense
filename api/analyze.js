@@ -1,19 +1,11 @@
 const fs = require('fs');
 const path = require('path');
+const { getKey } = require('../getKey');
 
 const ROOT = path.join(__dirname, '..');
 const brief = fs.readFileSync(path.join(ROOT, 'BRIEF.md'), 'utf8');
 const notes = fs.readFileSync(path.join(ROOT, 'NOTES.md'), 'utf8');
 const model = (notes.match(/`([^`]*luna[^`]*)`/i) || [])[1] || 'gpt-5.6-luna';
-
-function localEnv() {
-  const file = path.join(ROOT, '.env');
-  if (!fs.existsSync(file)) return {};
-  return Object.fromEntries(fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean).map(line => {
-    const i = line.indexOf('=');
-    return i < 0 ? [line, ''] : [line.slice(0, i).trim(), line.slice(i + 1).trim().replace(/^['"]|['"]$/g, '')];
-  }));
-}
 
 function readBody(req) {
   if (req.body) return Promise.resolve(req.body);
@@ -37,10 +29,8 @@ function classifyRequest(input) {
 }
 
 async function askLocation(place, concern) {
-  const env = localEnv();
-  const key = process.env.VERCEL ? process.env.OPENAI_API_KEY : env.OPENAI_API_KEY;
-  if (!key) return { answer: fallbackAnswer(place, concern), fallback: true };
-  const response = await fetch('https://api.openai.com/v1/responses', {
+  async function callOpenAI(key) {
+    return fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
     body: JSON.stringify({
@@ -52,11 +42,22 @@ async function askLocation(place, concern) {
       ],
       max_output_tokens: 500
     })
-  }).catch(() => null);
-  if (!response || !response.ok) return { answer: fallbackAnswer(place, concern), fallback: true };
+    }).catch(() => null);
+  }
+
+  let response = await callOpenAI(await getKey());
+  if (response && (response.status === 401 || response.status === 403)) response = await callOpenAI(await getKey(true));
+  if (!response || !response.ok) {
+    let errorData = {};
+    try { errorData = await response.json(); } catch { /* use the fallback message */ }
+    const error = new Error(errorData.error?.message || 'The AI could not answer this request.');
+    error.fix = errorData.error?.fix || 'Check the MindDo key and OpenAI service settings.';
+    console.error(`MindDo fix: ${error.fix}`);
+    throw error;
+  }
   const data = await response.json();
   const text = data.output_text || (data.output || []).flatMap(item => item.content || []).map(part => part.text || '').join('');
-  if (!text) return { answer: fallbackAnswer(place, concern), fallback: true };
+  if (!text) throw new Error('The AI returned an empty answer.');
   return { answer: text, fallback: false };
 }
 
@@ -87,6 +88,7 @@ module.exports = async function analyze(req, res) {
     return res.status(200).json(await askLocation(place, concern));
   } catch (error) {
     console.error('Location Sense AI error:', error.message);
-    return res.status(502).json({ error: 'I could not check that place right now. Please check the AI key and your internet connection, then try again.' });
+    if (error.fix) console.error(`MindDo fix: ${error.fix}`);
+    return res.status(502).json({ error: error.message });
   }
 };

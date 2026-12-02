@@ -5,7 +5,7 @@
 2. Run: `node server.js`
 3. Open http://localhost:3000 in a browser.
 
-The model used is `gpt-5.6-luna`. The server reads the OpenAI key only from `.env`; the key is never sent to the page. `.env` is ignored by Git.
+The model used is `gpt-5.6-luna`. The server connects to the AI through `getKey()` in `getKey.js`; the Keygen URL, token, and returned API key never go to the page. `.env` is ignored by Git.
 
 After each save point, push it to GitHub.
 
@@ -17,12 +17,13 @@ After each save point, push it to GitHub.
 - Added browser `localStorage` saves in one small file: `public/app.js`. No real people or database are used.
 - Saves on this computer only for now.
 - Added a clearly labeled offline fallback: if the online AI key or connection is unavailable, a place-aware general hazard guide still appears so the MVP can be demonstrated safely. A valid `OPENAI_API_KEY` enables the online fact lookup again.
+- The server gets and caches AI keys through `getKey()`, refreshes them when they expire or OpenAI rejects one, and shows MindDo error messages while logging their fixes.
 
 ## Put online with Vercel
 - Vercel runs the page from `public/` and the AI server as the `api/analyze.js` function.
-- In Vercel Project Settings → Environment Variables, add `OPENAI_API_KEY` with the same value used locally in `.env`. Add it for the environments where you deploy (Preview and/or Production). Never paste the key into GitHub or the page.
+- In Vercel Project Settings → Environment Variables, add `KEYGEN_URL` and `KEYGEN_TOKEN` for the environments where you deploy (Preview and/or Production). Never paste the token or returned API key into GitHub or the page.
 - No other Vercel setting is needed. The included `vercel.json` handles the page and API route.
-- Local testing still uses `node server.js` and `.env`. The current local key returned `invalid_api_key` during testing, so replace it with a valid key before expecting AI answers locally or online.
+- Local testing still uses `node server.js` and the two MindDo values in `.env`. The project will display the MindDo error message if those values are missing or invalid.
 
 ## Maybe Later
 - Add a map and exact route information.
